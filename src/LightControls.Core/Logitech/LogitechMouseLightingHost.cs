@@ -91,12 +91,8 @@ internal sealed class LogitechMouseLightingHost : IDisposable
 
             if (apply is null)
             {
-                if (_applyRequested.WaitOne(200))
-                {
-                    continue;
-                }
-
-                PollSession();
+                // Nothing to do before the first colour: Apply and Stop both signal.
+                _applyRequested.WaitOne();
                 continue;
             }
 
@@ -178,37 +174,6 @@ internal sealed class LogitechMouseLightingHost : IDisposable
                     ResetSession();
                     return;
                 }
-            }
-        }
-    }
-
-    private void PollSession()
-    {
-        var apply = GetCurrentApply();
-        if (apply is null)
-        {
-            return;
-        }
-
-        if (_session is null)
-        {
-            if (!EnsureSession())
-            {
-                Thread.Sleep(ReconnectDelay);
-            }
-
-            return;
-        }
-
-        if (ShouldMaintain(_session, apply))
-        {
-            if (TryMaintain(apply))
-            {
-                _lastMaintainUtc = DateTime.UtcNow;
-            }
-            else if (++_consecutiveMaintainFailures >= SessionResetFailureThreshold)
-            {
-                ResetSession();
             }
         }
     }
